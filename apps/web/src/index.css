@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef2f5;
+  --text: #1b2430;
+  --muted: #5b6775;
+  --border: #d5dde5;
+  --accent: #1f4e79;
+  --accent-fg: #ffffff;
+  --danger: #9b2c2c;
+  --ok: #276749;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #11161c;
+  --surface: #1a2129;
+  --surface-2: #232c36;
+  --text: #e8edf2;
+  --muted: #9aa8b5;
+  --border: #31404e;
+  --accent: #7aa2c8;
+  --accent-fg: #0f1720;
+  --danger: #f0a8a8;
+  --ok: #9ae6b4;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}

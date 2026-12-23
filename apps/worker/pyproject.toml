@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "relayforge-worker"
+version = "0.1.0"
+description = "RelayForge Temporal worker and outbox dispatcher"
+requires-python = ">=3.12"
+dependencies = [
+  "relayforge-api",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

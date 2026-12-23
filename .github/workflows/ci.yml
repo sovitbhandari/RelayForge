@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: relayforge_admin
+          POSTGRES_PASSWORD: dev-only-admin-password
+          POSTGRES_DB: relayforge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U relayforge_admin -d relayforge"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      RELAYFORGE_ENV: development
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: relayforge
+      POSTGRES_SUPERUSER: relayforge_admin
+      POSTGRES_SUPERUSER_PASSWORD: dev-only-admin-password
+      POSTGRES_MIGRATOR_USER: relayforge_migrator
+      POSTGRES_MIGRATOR_PASSWORD: dev-only-migrator-password
+      POSTGRES_APP_USER: relayforge_app
+      POSTGRES_APP_PASSWORD: dev-only-app-password
+      DATABASE_URL: postgresql+psycopg://relayforge_app:dev-only-app-password@localhost:5432/relayforge
+      MIGRATION_DATABASE_URL: postgresql+psycopg://relayforge_migrator:dev-only-migrator-password@localhost:5432/relayforge
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: ci-only-jwt-secret-not-for-production
+      SEED_DEMO_DATA: "false"
+      TEMPORAL_ADDRESS: localhost:7233
+      TEMPORAL_NAMESPACE: default
+      TEMPORAL_TASK_QUEUE: relayforge-support-test
+      NORTHSTAR_SIM_URL: http://localhost:8090
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install API
+        working-directory: apps/api
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Bootstrap database
+        run: python scripts/bootstrap_db.py
+      - name: Start Temporal and simulations
+        run: |
+          docker compose up -d temporal-db temporal simulations
+          for i in $(seq 1 40); do
+            if docker compose exec -T temporal temporal operator cluster health --address temporal:7233 >/dev/null 2>&1 \
+              && curl -fsS http://localhost:8090/health >/dev/null; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Temporal or simulations failed to become healthy"
+          docker compose ps
+          docker compose logs --tail=80 temporal simulations
+          exit 1
+      - name: Migrate
+        working-directory: apps/api
+        run: alembic upgrade head
+      - name: Ruff
+        working-directory: apps/api
+        run: ruff check src tests
+      - name: Mypy
+        working-directory: apps/api
+        run: mypy
+      - name: Pytest
+        working-directory: apps/api
+        run: pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install
+        working-directory: apps/web
+        run: npm ci
+      - name: Lint
+        working-directory: apps/web
+        run: npm run lint
+      - name: Typecheck
+        working-directory: apps/web
+        run: npm run typecheck
+      - name: Test
+        working-directory: apps/web
+        run: npm test -- --run
+      - name: Build
+        working-directory: apps/web
+        run: npm run build
