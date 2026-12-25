@@ -42,15 +42,25 @@ export function LoginPage() {
           })}
         >
           <div>
-            <label className="mb-1 block text-sm">Email</label>
-            <Input type="email" autoComplete="username" {...form.register("email")} />
+            <label className="mb-1 block text-sm" htmlFor="login-email">
+              Email
+            </label>
+            <Input id="login-email" data-testid="login-email" type="email" autoComplete="username" {...form.register("email")} />
           </div>
           <div>
-            <label className="mb-1 block text-sm">Password</label>
-            <Input type="password" autoComplete="current-password" {...form.register("password")} />
+            <label className="mb-1 block text-sm" htmlFor="login-password">
+              Password
+            </label>
+            <Input
+              id="login-password"
+              data-testid="login-password"
+              type="password"
+              autoComplete="current-password"
+              {...form.register("password")}
+            />
           </div>
           {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
-          <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+          <Button type="submit" className="w-full" data-testid="login-submit" disabled={form.formState.isSubmitting}>
             Sign in
           </Button>
         </form>

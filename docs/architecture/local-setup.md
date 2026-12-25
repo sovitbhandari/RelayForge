@@ -16,7 +16,7 @@
 - FastAPI application
 - React web application
 
-Phase 2 also requires Temporal, Temporal UI, the simulated Northstar API, and the workflow worker. Prometheus and Grafana remain later-phase services.
+Phase 2 also requires Temporal, Temporal UI, the simulated Northstar API, and the workflow worker. Phase 3 adds connector fixtures on the simulations service, a synthetic `customer_ops` PostgreSQL database, encrypted credential storage, and Playwright. Prometheus and Grafana remain later-phase services.
 
 ## Essential Python libraries
 

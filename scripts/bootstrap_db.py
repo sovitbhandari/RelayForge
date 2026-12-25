@@ -76,7 +76,68 @@ def main() -> None:
             cur.execute(sql.SQL("GRANT USAGE ON SCHEMA public TO {}").format(sql.Identifier(app_user)))
             cur.execute(sql.SQL("ALTER SCHEMA public OWNER TO {}").format(sql.Identifier(migrator_user)))
 
+    _ensure_customer_ops(
+        host=host,
+        port=port,
+        admin_user=admin_user,
+        admin_password=admin_password,
+    )
     print("Database bootstrap completed.")
+
+
+def _ensure_customer_ops(*, host: str, port: str, admin_user: str, admin_password: str) -> None:
+    reader = env("CUSTOMER_PG_USER", "customer_reader")
+    reader_password = env("CUSTOMER_PG_PASSWORD", "dev-only-customer-reader-password")
+    database = env("CUSTOMER_PG_DATABASE", "customer_ops")
+    admin_dsn = f"postgresql://{admin_user}:{admin_password}@{host}:{port}/postgres"
+    with psycopg.connect(admin_dsn, autocommit=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (reader,))
+            if cur.fetchone() is None:
+                cur.execute(
+                    sql.SQL("CREATE ROLE {} LOGIN PASSWORD {} NOSUPERUSER NOBYPASSRLS").format(
+                        sql.Identifier(reader),
+                        sql.Literal(reader_password),
+                    )
+                )
+            else:
+                cur.execute(
+                    sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(
+                        sql.Identifier(reader),
+                        sql.Literal(reader_password),
+                    )
+                )
+            cur.execute("SELECT 1 FROM pg_database WHERE datname = %s", (database,))
+            if cur.fetchone() is None:
+                cur.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
+            cur.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(sql.Identifier(database), sql.Identifier(reader)))
+    customer_dsn = f"postgresql://{admin_user}:{admin_password}@{host}:{port}/{database}"
+    with psycopg.connect(customer_dsn, autocommit=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS shipments (
+                  id serial PRIMARY KEY,
+                  shipment_id text UNIQUE NOT NULL,
+                  tracking_number text NOT NULL,
+                  status text NOT NULL,
+                  delay_hours integer NOT NULL DEFAULT 0,
+                  updated_at timestamptz NOT NULL DEFAULT now()
+                )
+                """
+            )
+            cur.execute(
+                """
+                INSERT INTO shipments (shipment_id, tracking_number, status, delay_hours)
+                VALUES
+                  ('SH-100', 'TRK-100', 'delayed', 30),
+                  ('SH-101', 'TRK-101', 'in_transit', 0)
+                ON CONFLICT (shipment_id) DO NOTHING
+                """
+            )
+            cur.execute("REVOKE ALL ON TABLE shipments FROM PUBLIC")
+            cur.execute(sql.SQL("GRANT SELECT ON TABLE shipments TO {}").format(sql.Identifier(reader)))
+            cur.execute(sql.SQL("GRANT USAGE ON SCHEMA public TO {}").format(sql.Identifier(reader)))
 
 
 if __name__ == "__main__":

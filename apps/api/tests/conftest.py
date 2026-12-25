@@ -101,6 +101,13 @@ def clean_database(migrator_engine) -> Generator[None, None, None]:
             text(
                 """
                 TRUNCATE TABLE
+                  connector_metrics,
+                  normalized_records,
+                  sync_checkpoints,
+                  sync_jobs,
+                  field_mappings,
+                  integrations,
+                  credential_references,
                   action_executions,
                   approval_requests,
                   step_executions,

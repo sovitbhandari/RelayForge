@@ -113,3 +113,105 @@ jobs:
       - name: Build
         working-directory: apps/web
         run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: relayforge_admin
+          POSTGRES_PASSWORD: dev-only-admin-password
+          POSTGRES_DB: relayforge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U relayforge_admin -d relayforge"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      RELAYFORGE_ENV: development
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: relayforge
+      POSTGRES_SUPERUSER: relayforge_admin
+      POSTGRES_SUPERUSER_PASSWORD: dev-only-admin-password
+      POSTGRES_MIGRATOR_USER: relayforge_migrator
+      POSTGRES_MIGRATOR_PASSWORD: dev-only-migrator-password
+      POSTGRES_APP_USER: relayforge_app
+      POSTGRES_APP_PASSWORD: dev-only-app-password
+      DATABASE_URL: postgresql+psycopg://relayforge_app:dev-only-app-password@localhost:5432/relayforge
+      MIGRATION_DATABASE_URL: postgresql+psycopg://relayforge_migrator:dev-only-migrator-password@localhost:5432/relayforge
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: ci-only-jwt-secret-not-for-production
+      SEED_DEMO_DATA: "true"
+      DEMO_PASSWORD: RelayForge-Demo-Only-1
+      TEMPORAL_ADDRESS: localhost:7233
+      TEMPORAL_NAMESPACE: default
+      TEMPORAL_TASK_QUEUE: relayforge-support
+      NORTHSTAR_SIM_URL: http://localhost:8090
+      CREDENTIAL_ENCRYPTION_KEY: ZGV2LW9ubHktcmVsYXlmb3JnZS1mZXJuZXQta2V5ISE=
+      CONNECTOR_DEV_ALLOWLIST: localhost:8090,127.0.0.1:8090,localhost:5432,127.0.0.1:5432
+      CUSTOMER_PG_HOST: localhost
+      CUSTOMER_PG_PORT: 5432
+      CUSTOMER_PG_DATABASE: customer_ops
+      CUSTOMER_PG_USER: customer_reader
+      CUSTOMER_PG_PASSWORD: dev-only-customer-reader-password
+      CSV_UPLOAD_DIR: var/csv-uploads
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install API and worker
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "./apps/api[dev]"
+          pip install -e "./apps/worker"
+      - name: Bootstrap, migrate, seed
+        run: |
+          python scripts/bootstrap_db.py
+          cd apps/api && alembic upgrade head && SEED_DEMO_DATA=true python -m relayforge.seed
+      - name: Start Temporal, simulations, API, worker, and web
+        run: |
+          docker compose up -d --build temporal-db temporal simulations
+          for i in $(seq 1 40); do
+            if docker compose exec -T temporal temporal operator cluster health --address temporal:7233 >/dev/null 2>&1 \
+              && curl -fsS http://localhost:8090/health >/dev/null; then
+              break
+            fi
+            sleep 3
+          done
+          uvicorn relayforge.main:app --host 0.0.0.0 --port 8000 &
+          python -m relayforge_worker &
+          cd apps/web && npm ci && VITE_API_BASE_URL=http://localhost:8000 npm run build && npm run preview -- --host 0.0.0.0 --port 5173 &
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:8000/health >/dev/null && curl -fsS http://localhost:5173 >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Install Playwright
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        working-directory: apps/web
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:5173
+        run: npx playwright test

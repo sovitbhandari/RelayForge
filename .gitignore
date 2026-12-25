@@ -77,6 +77,7 @@ override.tf.json
 logs/
 tmp/
 .cache/
+var/csv-uploads/
 
 # Evaluations outputs that are generated locally
 evaluations/reports/generated/

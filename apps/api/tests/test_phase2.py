@@ -23,6 +23,8 @@ from relayforge.execution.activities import (
     start_execution_activity,
 )
 from relayforge.execution.dispatcher import dispatch_once
+from relayforge.execution.sync_activities import run_sync_job_activity
+from relayforge.execution.sync_workflow import SyncIntegrationWorkflow
 from relayforge.execution.workflow import SupportInvestigationWorkflow
 from relayforge.workflow_schema import SUPPORT_INVESTIGATION_V1, validate_workflow_definition
 from tests.conftest import auth_header, login_user, register_user
@@ -71,7 +73,7 @@ class WorkerRuntime:
             worker = Worker(
                 client,
                 task_queue=settings.temporal_task_queue,
-                workflows=[SupportInvestigationWorkflow],
+                workflows=[SupportInvestigationWorkflow, SyncIntegrationWorkflow],
                 activity_executor=ThreadPoolExecutor(max_workers=8),
                 activities=[
                     start_execution_activity,
@@ -84,6 +86,7 @@ class WorkerRuntime:
                     execute_approved_action_activity,
                     finalize_execution_activity,
                     fail_step_activity,
+                    run_sync_job_activity,
                 ],
             )
             async with worker:

@@ -111,14 +111,23 @@ export function TicketsPage() {
           }}
         >
           <div>
-            <label className="mb-1 block text-sm">Ticket ID</label>
-            <Input value={ticketId} onChange={(event) => setTicketId(event.target.value)} />
+            <label className="mb-1 block text-sm" htmlFor="ticket-id">
+              Ticket ID
+            </label>
+            <Input id="ticket-id" data-testid="ticket-id" value={ticketId} onChange={(event) => setTicketId(event.target.value)} />
           </div>
           <div>
-            <label className="mb-1 block text-sm">Source event ID</label>
-            <Input value={sourceEventId} onChange={(event) => setSourceEventId(event.target.value)} />
+            <label className="mb-1 block text-sm" htmlFor="source-event-id">
+              Source event ID
+            </label>
+            <Input
+              id="source-event-id"
+              data-testid="source-event-id"
+              value={sourceEventId}
+              onChange={(event) => setSourceEventId(event.target.value)}
+            />
           </div>
-          <Button type="submit" disabled={submit.isPending}>
+          <Button type="submit" data-testid="submit-ticket-event" disabled={submit.isPending}>
             Start investigation
           </Button>
         </form>

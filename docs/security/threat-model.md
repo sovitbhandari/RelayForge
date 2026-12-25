@@ -1,6 +1,6 @@
 # RelayForge initial threat model
 
-Status: revised for Phase 2. Connector, live-model, and evaluation threats remain incomplete until those phases land.
+Status: revised for Phase 3. Live-model and evaluation threats remain incomplete until those phases land.
 
 This document does not claim compliance certification.
 
@@ -242,3 +242,7 @@ Planned controls:
 - Secrets absent from repository and default logs
 - Duplicate events and duplicate approvals do not duplicate simulated writes
 - Unauthorized approval attempts fail closed
+- Cross-tenant connector access fails closed
+- SSRF, unsafe redirects, and credential forwarding are blocked
+- External PostgreSQL access rejects writes and arbitrary SQL
+- Secrets are redacted from nested credential payloads

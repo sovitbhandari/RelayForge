@@ -6,7 +6,11 @@ from relayforge.db import apply_rls_context
 from relayforge.models import Membership, Organization, User
 from relayforge.rbac import get_role_by_name
 from relayforge.security import hash_password
-from relayforge.services.slice_seed import ensure_northstar_documents, ensure_support_workflow
+from relayforge.services.slice_seed import (
+    ensure_northstar_documents,
+    ensure_northstar_integration,
+    ensure_support_workflow,
+)
 
 DEMO_USERS = [
     ("olivia.t@example.org", "Avery Chen", "northstar", "Owner"),
@@ -85,6 +89,7 @@ def seed() -> None:
         apply_rls_context(session, organization_id=northstar.id)
         ensure_support_workflow(session, northstar.id)
         ensure_northstar_documents(session, northstar)
+        ensure_northstar_integration(session, northstar)
         apply_rls_context(session, organization_id=meridian.id)
         ensure_support_workflow(session, meridian.id)
         session.commit()

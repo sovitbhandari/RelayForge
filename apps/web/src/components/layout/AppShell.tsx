@@ -80,6 +80,8 @@ export function AppShell() {
           <div className="flex items-center gap-3">
             <label className="text-xs uppercase tracking-wide text-[var(--muted)]">Organization</label>
             <select
+              aria-label="Organization"
+              data-testid="organization-switcher"
               className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
               value={organizationId ?? ""}
               onChange={(event) => switchOrganization(event.target.value)}

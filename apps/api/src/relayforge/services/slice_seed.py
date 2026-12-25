@@ -4,7 +4,9 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from relayforge.models import Document, Organization, WorkflowDefinition, WorkflowVersion
+from relayforge.config import get_settings
+from relayforge.connectors.mapping import NORTHSTAR_CUSTOMER_MAPPING, NORTHSTAR_TICKET_MAPPING
+from relayforge.models import Document, FieldMapping, Integration, Organization, WorkflowDefinition, WorkflowVersion
 from relayforge.workflow_schema import SUPPORT_INVESTIGATION_V1, validate_workflow_definition
 
 NORTHSTAR_DOCUMENTS = [
@@ -101,4 +103,50 @@ def ensure_northstar_documents(session: Session, organization: Organization) -> 
                 metadata_json={"simulated": True, "collection": "northstar-support"},
             )
         )
+    session.flush()
+
+
+def ensure_northstar_integration(session: Session, organization: Organization) -> None:
+    if organization.slug != "northstar-software":
+        return
+    existing = session.scalar(
+        select(Integration).where(
+            Integration.organization_id == organization.id,
+            Integration.connector_type == "northstar_support",
+        )
+    )
+    if existing is not None:
+        return
+    integration = Integration(
+        id=uuid4(),
+        organization_id=organization.id,
+        connector_type="northstar_support",
+        name="Northstar simulated support",
+        config={"base_url": get_settings().northstar_sim_url},
+        status="simulated",
+        simulated=True,
+        enabled=True,
+        last_test_status="simulated",
+        verified_live=False,
+    )
+    session.add(integration)
+    session.flush()
+    session.add(
+        FieldMapping(
+            id=uuid4(),
+            organization_id=organization.id,
+            integration_id=integration.id,
+            domain="support_ticket",
+            mapping=NORTHSTAR_TICKET_MAPPING,
+        )
+    )
+    session.add(
+        FieldMapping(
+            id=uuid4(),
+            organization_id=organization.id,
+            integration_id=integration.id,
+            domain="customer",
+            mapping=NORTHSTAR_CUSTOMER_MAPPING,
+        )
+    )
     session.flush()

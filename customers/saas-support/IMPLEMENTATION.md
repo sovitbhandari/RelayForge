@@ -13,7 +13,7 @@ Phase 2 implements one support investigation workflow:
 5. Request human approval
 6. Write one simulated customer response after approval
 
-GitHub, Slack, live Zendesk, and paid model providers are out of scope for this phase.
+The simulated Northstar support API is consumed through the reusable connector framework. GitHub and Slack can be configured as separate organization integrations. Live Zendesk and paid model providers remain out of scope.
 
 ## Configuration
 
@@ -55,3 +55,4 @@ Documents cover SSO login, API rate limits, production incidents, and API authen
 - The mock provider is not a live LLM
 - The simulated API is in-memory and resets independently of PostgreSQL
 - Evaluation metrics are not recorded yet
+- Ticket, customer, and incident field names are defined in `customers/saas-support/mappings/`

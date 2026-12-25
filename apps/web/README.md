@@ -12,6 +12,7 @@ npm run lint
 npm run typecheck
 npm test -- --run
 npm run build
+npm run test:e2e
 ```
 
 From the repository root, `make setup` and `make dev` start the full local stack.

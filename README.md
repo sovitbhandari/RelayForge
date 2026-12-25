@@ -32,7 +32,7 @@ Northstar Software, Meridian Logistics, and Summit Construction are fictional. D
 
 ## Current capabilities
 
-Verified locally after Phase 2:
+Verified locally after Phase 2, with Phase 3 connector work continuing from that slice:
 
 - Multi-tenant identity: registration, login, organization membership, roles, API keys, and audit records
 - PostgreSQL persistence with row-level security and a least-privilege application role
@@ -45,9 +45,11 @@ Verified locally after Phase 2:
 - Human approval before a simulated customer response is written
 - React application for administration, tickets, workflows, executions, approvals, knowledge, and integrations
 
+Phase 3 adds a connector SDK, REST, PostgreSQL, CSV, Slack, GitHub, and simulated Northstar connectors, mapping, and synchronization. Live GitHub or Slack verification is recorded only when authorized credentials are actually used.
+
 Not implemented yet:
 
-- Live Zendesk, GitHub, Slack, Salesforce, or generic connector SDK
+- Live Zendesk, Salesforce, or Google Drive connectors
 - Hybrid retrieval with embeddings
 - Live model providers
 - Evaluation datasets and measured customer outcomes
@@ -76,9 +78,9 @@ See `ARCHITECTURE.md` and `docs/architecture/northstar-vertical-slice.md`.
 
 ## Enterprise integrations
 
-Phase 2 uses a simulated Northstar support API. Integration status in the application reports that simulated service. It does not claim a live Zendesk or other vendor connection.
+The connector SDK lives in the API package. Organizations can configure multiple instances of REST, PostgreSQL, CSV, Slack, GitHub, and the simulated Northstar support connector. Customer field names stay in mappings. Simulated and fixture connections are labeled and are not reported as live verification.
 
-The connector SDK, incremental synchronization, and live provider verification are planned for later phases. Customer field names are intended to live in configuration and mappings rather than in shared connector internals.
+Live GitHub and Slack checks are opt-in through `make verify-live` and require authorized credentials. See `docs/guides/`.
 
 ## AI capabilities
 
@@ -113,13 +115,14 @@ Local quality commands:
 ```
 make lint
 make test
+make e2e
 ```
 
 The backend suite covers authentication, tenant isolation, authorization, event deduplication, approval enforcement, mock AI validation, and workflow recovery. Tenant-isolation tests use the application database role.
 
 Frontend checks include ESLint, TypeScript, unit tests, and a production build.
 
-There is no Playwright suite in CI. Browser verification of the Northstar slice was performed manually against the running application and is recorded in `PROGRESS.md`.
+Playwright covers login, organization switching, role restrictions, Northstar ticket submission, execution monitoring, approval and rejection, integration configuration, connection testing, CSV import, and synchronization monitoring.
 
 ## Deployment
 

@@ -15,6 +15,9 @@ SENSITIVE_KEYS = {
     "api_key",
     "api_key_secret",
     "csrf_token",
+    "client_secret",
+    "private_key",
+    "encrypted_payload",
 }
 
 

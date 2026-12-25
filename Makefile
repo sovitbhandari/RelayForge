@@ -15,7 +15,7 @@ include $(ROOT)/.env
 export
 endif
 
-.PHONY: setup dev seed test lint evaluate demo logs down migrate bootstrap-db api-venv web-install
+.PHONY: setup dev seed test lint evaluate demo logs down migrate bootstrap-db api-venv web-install e2e verify-live
 
 setup: api-venv web-install
 	@if [ ! -f $(ROOT)/.env ]; then cp $(ROOT)/.env.example $(ROOT)/.env; fi
@@ -58,6 +58,12 @@ test:
 	$(MAKE) migrate
 	cd $(API_DIR) && $(PYTEST) -q
 	cd $(WEB_DIR) && npm test -- --run
+
+e2e:
+	cd $(WEB_DIR) && npx playwright test
+
+verify-live:
+	$(PYTHON) $(ROOT)/scripts/verify_live_integrations.py
 
 lint:
 	cd $(API_DIR) && $(RUFF) check src tests

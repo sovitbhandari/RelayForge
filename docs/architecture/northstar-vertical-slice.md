@@ -36,7 +36,7 @@ The event contains a source event identifier, ticket identifier, and organizatio
 3. Deduplicate on organization, source, and source event identifier.
 4. Persist the event and a recoverable scheduling record.
 5. Start Temporal workflow `support-investigation`.
-6. Retrieve ticket and customer context through the support connector.
+6. Retrieve ticket and customer context through the Northstar connector implementation of the shared connector contracts.
 7. Classify the issue and apply deterministic urgency rules.
 8. Retrieve relevant knowledge documents.
 9. Search related GitHub issues or incident records when those connectors exist; the first slice may use simulated incident fixtures.

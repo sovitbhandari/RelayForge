@@ -50,7 +50,9 @@ export function ApprovalsPage() {
               {query.data.map((approval) => (
                 <tr key={approval.id} className="border-b border-[var(--border)] last:border-0">
                   <td className="px-4 py-2">
-                    <Link to={`/approvals/${approval.id}`}>{approval.action_type}</Link>
+                    <Link data-testid="approval-link" to={`/approvals/${approval.id}`}>
+                      {approval.action_type}
+                    </Link>
                   </td>
                   <td className="px-4 py-2">{approval.target_resource}</td>
                   <td className="px-4 py-2">{approval.risk_classification}</td>

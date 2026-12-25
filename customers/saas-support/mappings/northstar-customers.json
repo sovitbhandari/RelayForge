@@ -1,0 +1,12 @@
+{
+  "domain": "customer",
+  "source_id_field": "id",
+  "required": ["customer_id", "name"],
+  "fields": {
+    "id": "customer_id",
+    "name": "name",
+    "plan": "plan",
+    "status": "status",
+    "contact_email": "contact_email"
+  }
+}

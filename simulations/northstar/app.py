@@ -13,6 +13,7 @@ from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 FAILURE_MODE = os.environ.get("NORTHSTAR_FAILURE_MODE", "none")
@@ -244,3 +245,137 @@ def reset_state() -> dict[str, Any]:
     STATE["actions"] = {}
     STATE["responses"] = {ticket_id: [] for ticket_id in TICKETS}
     return {"simulated": True, "status": "reset"}
+
+
+def _fixture_auth(authorization: str | None, expected_prefix: str) -> None:
+    if not authorization or not authorization.startswith(expected_prefix):
+        raise HTTPException(status_code=401, detail="Invalid fixture credentials")
+
+
+@app.get("/github/user")
+def github_user(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    _fixture_auth(authorization, "Bearer ")
+    if authorization == "Bearer invalid":
+        raise HTTPException(status_code=401, detail="Bad credentials")
+    return {"login": "northstar-bot", "id": 1001, "simulated": True}
+
+
+@app.get("/github/user/repos")
+def github_repos(authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
+    _fixture_auth(authorization, "Bearer ")
+    return [{"full_name": "northstar/support", "private": True, "simulated": True}]
+
+
+@app.get("/github/repos/{owner}/{repo}/issues")
+def github_issues(
+    owner: str,
+    repo: str,
+    page: int = 1,
+    per_page: int = 30,
+    authorization: str | None = Header(default=None),
+) -> list[dict[str, Any]]:
+    _fixture_auth(authorization, "Bearer ")
+    issues = [
+        {"id": 1, "number": 11, "title": "SSO outage", "state": "open", "simulated": True},
+        {"id": 2, "number": 12, "title": "API latency", "state": "open", "simulated": True},
+    ]
+    start = (page - 1) * per_page
+    return issues[start : start + per_page]
+
+
+@app.get("/github/repos/{owner}/{repo}/pulls")
+def github_pulls(owner: str, repo: str, authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
+    _fixture_auth(authorization, "Bearer ")
+    return [{"id": 21, "number": 3, "title": "Fix ACS URL", "state": "open", "simulated": True}]
+
+
+@app.get("/github/search/issues")
+def github_search(q: str = "", authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    _fixture_auth(authorization, "Bearer ")
+    return {"total_count": 1, "items": [{"id": 1, "title": q or "SSO outage", "simulated": True}]}
+
+
+@app.post("/slack/api/auth.test")
+def slack_auth(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    if authorization == "Bearer invalid":
+        return {"ok": False, "error": "invalid_auth"}
+    _fixture_auth(authorization, "Bearer ")
+    return {"ok": True, "team": "Northstar Fixture", "team_id": "T-FIXTURE", "user": "relayforge", "simulated": True}
+
+
+@app.post("/slack/api/conversations.list")
+def slack_channels(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    _fixture_auth(authorization, "Bearer ")
+    return {
+        "ok": True,
+        "channels": [
+            {"id": "C-SUPPORT", "name": "support-ops"},
+            {"id": "C-RANDOM", "name": "random"},
+        ],
+        "simulated": True,
+    }
+
+
+@app.post("/slack/api/conversations.history")
+def slack_history(payload: dict[str, Any], authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    _fixture_auth(authorization, "Bearer ")
+    return {
+        "ok": True,
+        "messages": [{"type": "message", "text": "Fixture incident update", "channel": payload.get("channel")}],
+        "response_metadata": {"next_cursor": ""},
+        "simulated": True,
+    }
+
+
+@app.post("/slack/api/chat.postMessage")
+def slack_post(payload: dict[str, Any], authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    _fixture_auth(authorization, "Bearer ")
+    return {"ok": True, "channel": payload.get("channel"), "ts": "1710000000.000100", "simulated": True}
+
+
+@app.get("/rest/health")
+def rest_health() -> dict[str, Any]:
+    return {"status": "ok", "simulated": True}
+
+
+@app.get("/rest/items")
+def rest_items(page: int = 1) -> dict[str, Any]:
+    items = [{"id": f"item-{page}", "name": f"Fixture {page}"}]
+    return {"items": items, "next_page": page + 1 if page < 2 else None, "simulated": True}
+
+
+@app.get("/rest/redirect-metadata")
+def rest_redirect() -> RedirectResponse:
+    return RedirectResponse(url="http://169.254.169.254/latest/meta-data", status_code=302)
+
+
+_RATE_LIMIT_HITS = {"count": 0}
+_TEMP_FAIL_HITS = {"count": 0}
+
+
+@app.get("/rest/rate-limited")
+def rest_rate_limited() -> dict[str, Any]:
+    _RATE_LIMIT_HITS["count"] += 1
+    if _RATE_LIMIT_HITS["count"] == 1:
+        raise HTTPException(status_code=429, detail="rate limited", headers={"Retry-After": "0"})
+    return {"items": [{"id": "rate-1", "name": "Recovered"}], "simulated": True}
+
+
+@app.get("/rest/temporary-failure")
+def rest_temporary_failure() -> dict[str, Any]:
+    _TEMP_FAIL_HITS["count"] += 1
+    if _TEMP_FAIL_HITS["count"] == 1:
+        raise HTTPException(status_code=503, detail="temporary")
+    return {"items": [{"id": "temp-1", "name": "Recovered"}], "simulated": True}
+
+
+@app.get("/github/rate-limited")
+def github_rate_limited(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    _fixture_auth(authorization, "Bearer ")
+    raise HTTPException(status_code=429, detail="rate limited", headers={"Retry-After": "0"})
+
+
+@app.post("/slack/api/rate.limited")
+def slack_rate_limited(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    _fixture_auth(authorization, "Bearer ")
+    return {"ok": False, "error": "ratelimited"}

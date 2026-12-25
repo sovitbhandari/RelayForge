@@ -1,0 +1,11 @@
+{
+  "domain": "incident",
+  "source_id_field": "id",
+  "required": ["incident_id", "title"],
+  "fields": {
+    "id": "incident_id",
+    "title": "title",
+    "severity": "severity",
+    "status": "status"
+  }
+}

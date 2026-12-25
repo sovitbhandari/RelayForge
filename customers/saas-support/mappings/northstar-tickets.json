@@ -1,0 +1,13 @@
+{
+  "domain": "support_ticket",
+  "source_id_field": "id",
+  "required": ["ticket_id", "subject"],
+  "fields": {
+    "id": "ticket_id",
+    "customer_id": "customer_id",
+    "subject": "subject",
+    "body": "body",
+    "status": "status",
+    "priority": "priority"
+  }
+}

@@ -23,6 +23,7 @@ dependencies = [
   "python-multipart==0.0.20",
   "httpx==0.28.1",
   "temporalio==1.9.0",
+  "cryptography==51.0.1",
 ]
 
 [project.optional-dependencies]

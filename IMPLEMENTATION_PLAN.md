@@ -80,12 +80,14 @@ Acceptance gate: see `ACCEPTANCE_CRITERIA.md` Phase 2.
 
 ## Phase 3 — Reusable enterprise integration engine
 
-- Connector SDK
-- Generic REST, PostgreSQL, CSV, Slack, GitHub connectors
-- Durable event handoff / transactional outbox
-- Incremental synchronization and normalization
-- Connector contract tests
-- Optional verification of one live integration when credentials are provided
+Status: acceptance gate verified on 2026-12-23. Live GitHub and Slack verification remains blocked until authorized credentials are provided. Phase 4 may start next.
+
+- [x] Connector SDK
+- [x] Generic REST, PostgreSQL, CSV, Slack, GitHub connectors
+- [x] Durable event handoff / transactional outbox
+- [x] Incremental synchronization and normalization
+- [x] Connector contract tests
+- [x] Optional verification of one live integration when credentials are provided
 
 ## Phase 4 — Applied AI and policy enforcement
 

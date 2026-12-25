@@ -18,6 +18,8 @@ from relayforge.execution.activities import (
     start_execution_activity,
 )
 from relayforge.execution.dispatcher import run_dispatcher_loop
+from relayforge.execution.sync_activities import run_sync_job_activity
+from relayforge.execution.sync_workflow import SyncIntegrationWorkflow
 from relayforge.execution.workflow import SupportInvestigationWorkflow
 
 
@@ -27,7 +29,7 @@ async def run() -> None:
     worker = Worker(
         client,
         task_queue=settings.temporal_task_queue,
-        workflows=[SupportInvestigationWorkflow],
+        workflows=[SupportInvestigationWorkflow, SyncIntegrationWorkflow],
         activity_executor=ThreadPoolExecutor(max_workers=8),
         activities=[
             start_execution_activity,
@@ -40,6 +42,7 @@ async def run() -> None:
             execute_approved_action_activity,
             finalize_execution_activity,
             fail_step_activity,
+            run_sync_job_activity,
         ],
     )
     dispatcher = asyncio.create_task(run_dispatcher_loop())

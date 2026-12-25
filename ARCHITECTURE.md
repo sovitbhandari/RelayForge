@@ -325,5 +325,5 @@ The SPA keeps the short-lived access token in memory. Login sets an HttpOnly `rf
 
 ## Current implementation state
 
-Phase 2 implements the Northstar support investigation slice on top of the Phase 1 identity foundation. The verified local stack runs PostgreSQL with pgvector, Redis, Temporal, Temporal UI, the simulated Northstar API, the FastAPI control plane, the Temporal worker, and the React application. Connector SDK, live providers, hybrid RAG, and evaluations remain later-phase work.
+Phase 3 adds a reusable connector SDK, organization-scoped integration instances, encrypted credential references, SSRF-protected HTTP access, allowlisted PostgreSQL reads, CSV import, Slack and GitHub connectors, mapping, and Temporal synchronization jobs. The simulated Northstar API is a connector implementation. Hybrid RAG, live model providers, and evaluations remain later-phase work.
 

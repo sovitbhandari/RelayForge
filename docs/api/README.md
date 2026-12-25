@@ -35,11 +35,14 @@ Authenticated requests that operate on tenant data must send `X-Organization-Id`
 - `/api/v1/executions`
 - `/api/v1/approvals`
 - `/api/v1/documents`
+- `/api/v1/connectors`
+- `/api/v1/credentials`
 - `/api/v1/integrations`
+- `/api/v1/sync-jobs`
 - `/health`
 - `/ready`
 
-Ticket and integration responses label the Northstar support API as simulated.
+Ticket and integration responses label the Northstar support API as simulated. Integration records start in `configured` and become `connected` or `simulated` only after a successful connection test. Credential secrets are accepted on write and omitted from later reads.
 
 Error responses use a consistent envelope:
 

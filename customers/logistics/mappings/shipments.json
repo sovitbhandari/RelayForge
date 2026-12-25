@@ -1,0 +1,11 @@
+{
+  "domain": "shipment",
+  "source_id_field": "shipment_id",
+  "required": ["shipment_id", "status"],
+  "fields": {
+    "shipment_id": "shipment_id",
+    "tracking_number": "tracking_number",
+    "status": "status",
+    "delay_hours": { "target": "delay_hours", "transform": "integer" }
+  }
+}

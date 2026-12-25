@@ -1,13 +1,12 @@
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
-from relayforge.config import get_settings
+from relayforge.connectors import support as support_connector
 from relayforge.db import get_db
 from relayforge.deps import AuthContext, require_org_permission
 from relayforge.models import Organization
 from relayforge.schemas import SupportTicketEventRequest
 from relayforge.services import events as event_service
-from relayforge.support_client import NorthstarSupportClient
 
 router = APIRouter(tags=["events"])
 
@@ -50,7 +49,7 @@ def list_tickets(
     if organization is not None and organization.slug == "northstar-software":
         items = [
             ticket
-            for ticket in NorthstarSupportClient(get_settings()).list_tickets()
+            for ticket in support_connector.list_tickets(db, context.organization_id)
             if ticket.get("id") != "NS-INVALID-AI"
         ]
     return {
@@ -72,5 +71,5 @@ def get_ticket(
         from relayforge.errors import AppError
 
         raise AppError("not_found", "Simulated ticket not found.", 404)
-    ticket = NorthstarSupportClient(get_settings()).get_ticket(ticket_id)
+    ticket = support_connector.get_ticket(db, context.organization_id, ticket_id)
     return {"simulated": True, "ticket": ticket}

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from temporalio import activity
 
 from relayforge.ai import get_ai_provider
-from relayforge.config import get_settings
+from relayforge.connectors import support as support_connector
 from relayforge.db import SessionLocal, apply_rls_context
 from relayforge.errors import AppError
 from relayforge.execution.store import (
@@ -20,7 +20,6 @@ from relayforge.hashing import canonical_hash
 from relayforge.knowledge import get_knowledge_retriever
 from relayforge.models import ApprovalRequest, WorkflowExecution
 from relayforge.security import utcnow
-from relayforge.support_client import NorthstarSupportClient
 
 T = TypeVar("T")
 
@@ -66,10 +65,8 @@ def start_execution_activity(payload: dict[str, Any]) -> dict[str, Any]:
 
 @activity.defn
 def retrieve_ticket_activity(payload: dict[str, Any]) -> dict[str, Any]:
-    client = NorthstarSupportClient(get_settings())
-    ticket = client.get_ticket(payload["ticket_id"])
-
     def inner(session: Session) -> dict[str, Any]:
+        ticket = support_connector.get_ticket(session, UUID(payload["organization_id"]), payload["ticket_id"])
         record_step(
             session,
             organization_id=UUID(payload["organization_id"]),
@@ -88,10 +85,8 @@ def retrieve_ticket_activity(payload: dict[str, Any]) -> dict[str, Any]:
 
 @activity.defn
 def retrieve_customer_activity(payload: dict[str, Any]) -> dict[str, Any]:
-    client = NorthstarSupportClient(get_settings())
-    customer = client.get_customer(payload["customer_id"])
-
     def inner(session: Session) -> dict[str, Any]:
+        customer = support_connector.get_customer(session, UUID(payload["organization_id"]), payload["customer_id"])
         record_step(
             session,
             organization_id=UUID(payload["organization_id"]),
@@ -132,9 +127,8 @@ def search_knowledge_activity(payload: dict[str, Any]) -> list[dict[str, Any]]:
 
 @activity.defn
 def search_incidents_activity(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    incidents = NorthstarSupportClient(get_settings()).search_incidents(payload["query"])
-
     def inner(session: Session) -> list[dict[str, Any]]:
+        incidents = support_connector.search_incidents(session, UUID(payload["organization_id"]), payload["query"])
         record_step(
             session,
             organization_id=UUID(payload["organization_id"]),
@@ -206,9 +200,6 @@ def create_approval_activity(payload: dict[str, Any]) -> dict[str, Any]:
 
 @activity.defn
 def execute_approved_action_activity(payload: dict[str, Any]) -> dict[str, Any]:
-    settings = get_settings()
-    client = NorthstarSupportClient(settings)
-
     def inner(session: Session) -> dict[str, Any]:
         approval = session.get(ApprovalRequest, UUID(payload["approval_id"]))
         if approval is None or approval.organization_id != UUID(payload["organization_id"]):
@@ -239,10 +230,14 @@ def execute_approved_action_activity(payload: dict[str, Any]) -> dict[str, Any]:
         ticket_id = str(approval.action_params["ticket_id"])
         body = str(approval.action_params["body"])
         try:
-            response = client.add_response(ticket_id, body, action.idempotency_key)
+            response = support_connector.add_response(
+                session, UUID(payload["organization_id"]), ticket_id, body, action.idempotency_key
+            )
         except AppError as exc:
             if exc.status_code in {503, 504}:
-                reconciled = client.get_action(action.idempotency_key)
+                reconciled = support_connector.get_action(
+                    session, UUID(payload["organization_id"]), action.idempotency_key
+                )
                 if reconciled is None:
                     action.status = "uncertain"
                     action.error_detail = exc.message

@@ -93,10 +93,15 @@ export function ApprovalDetailPage() {
             onChange={(event) => setComment(event.target.value)}
           />
           <div className="mt-3 flex gap-2">
-            <Button onClick={() => decide.mutate("approve")} disabled={decide.isPending}>
+            <Button data-testid="approve-action" onClick={() => decide.mutate("approve")} disabled={decide.isPending}>
               Approve
             </Button>
-            <Button variant="danger" onClick={() => decide.mutate("reject")} disabled={decide.isPending}>
+            <Button
+              variant="danger"
+              data-testid="reject-action"
+              onClick={() => decide.mutate("reject")}
+              disabled={decide.isPending}
+            >
               Reject
             </Button>
           </div>

@@ -113,6 +113,14 @@ services:
       TEMPORAL_TASK_QUEUE: relayforge-support
       NORTHSTAR_SIM_URL: http://simulations:8090
       APPROVAL_TTL_SECONDS: ${APPROVAL_TTL_SECONDS:-86400}
+      CREDENTIAL_ENCRYPTION_KEY: ${CREDENTIAL_ENCRYPTION_KEY:-ZGV2LW9ubHktcmVsYXlmb3JnZS1mZXJuZXQta2V5ISE=}
+      CONNECTOR_DEV_ALLOWLIST: ${CONNECTOR_DEV_ALLOWLIST:-localhost:8090,127.0.0.1:8090,simulations:8090,postgres:5432}
+      CSV_UPLOAD_DIR: /tmp/csv-uploads
+      CUSTOMER_PG_HOST: postgres
+      CUSTOMER_PG_PORT: 5432
+      CUSTOMER_PG_DATABASE: customer_ops
+      CUSTOMER_PG_USER: customer_reader
+      CUSTOMER_PG_PASSWORD: ${CUSTOMER_PG_PASSWORD:-dev-only-customer-reader-password}
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
@@ -145,6 +153,14 @@ services:
       TEMPORAL_TASK_QUEUE: relayforge-support
       NORTHSTAR_SIM_URL: http://simulations:8090
       APPROVAL_TTL_SECONDS: ${APPROVAL_TTL_SECONDS:-86400}
+      CREDENTIAL_ENCRYPTION_KEY: ${CREDENTIAL_ENCRYPTION_KEY:-ZGV2LW9ubHktcmVsYXlmb3JnZS1mZXJuZXQta2V5ISE=}
+      CONNECTOR_DEV_ALLOWLIST: ${CONNECTOR_DEV_ALLOWLIST:-localhost:8090,127.0.0.1:8090,simulations:8090,postgres:5432}
+      CSV_UPLOAD_DIR: /tmp/csv-uploads
+      CUSTOMER_PG_HOST: postgres
+      CUSTOMER_PG_PORT: 5432
+      CUSTOMER_PG_DATABASE: customer_ops
+      CUSTOMER_PG_USER: customer_reader
+      CUSTOMER_PG_PASSWORD: ${CUSTOMER_PG_PASSWORD:-dev-only-customer-reader-password}
     depends_on:
       postgres:
         condition: service_healthy
